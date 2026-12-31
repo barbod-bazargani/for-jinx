@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>For JINX</title>
+<meta name="description" content="You have a letter.">
+<meta name="robots" content="noindex">
+<meta property="og:title" content="For JINX">
+<meta property="og:description" content="You have a letter.">
+<meta name="theme-color" content="#7d0914">
+<style>
+/* Envelope colours */
+:root{--e-pink:#ffd3e3;--e-red:#e41e25;--e-green:#0a6b3b;--e-ground:#7d0914}
+:root{--ground:#e41e25;--paper:#f8bcd6;--ray:#f4a9c9;--line:#e41e25;--edge:#d98bb0;--dark:#4a0a1c}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{color-scheme:light;background:var(--ground);color:#fff;font:500 16px/1.4 system-ui,sans-serif}
+/* The card is 4383:2296, landscape. --w is its width. */
+#stage>*{--w:min(92cqw,calc((100cqh - 110px)*1.909),820px)}
+#stage{position:relative;height:100%;display:grid;place-items:center;container-type:size;perspective:1500px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+#stage:active{cursor:grabbing}
+#card{width:var(--w);aspect-ratio:4383/2296;position:relative;transform-style:preserve-3d;outline:none}
+#stage:focus-visible{outline:3px solid #fff;outline-offset:-8px}
+.face,.layer{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.layer{backface-visibility:visible;-webkit-backface-visibility:visible}
+.face svg,.layer svg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible}
+.front{transform:translateZ(1.5px)}
+.back{transform:rotateY(180deg) translateZ(1.5px)}
+.shade{opacity:0}
+#shadow{position:absolute;left:50%;top:calc(50% + var(--w)*.262 + 14px);width:calc(var(--w)*.86);height:16px;margin-left:calc(var(--w)*-.43);border-radius:50%;background:radial-gradient(closest-side,#7a0610cc,#7a061000)}
+#hint{position:absolute;inset:auto 0 max(14px,env(safe-area-inset-bottom));margin:0;text-align:center;pointer-events:none;transition:opacity .5s}
+#hint.gone{opacity:0}
+/* ---- Envelope ---- */
+body{transition:background-color .9s}
+body.sealed{background:var(--e-ground)}
+#world,#lift{position:absolute;inset:0;display:grid;place-items:center;transform-style:preserve-3d}
+#stage>*{--ew:min(92cqw,calc((100cqh - 150px)*1.55),760px)}
+.env{position:absolute;left:calc(50% - var(--ew)/2);top:calc(50% - var(--ew)*.3222);width:var(--ew);aspect-ratio:4500/2900}
+.env svg{position:absolute;left:0;top:0;width:100%;display:block;overflow:visible}
+#eaddr{backface-visibility:hidden;-webkit-backface-visibility:hidden}
+#flap{transform-origin:50% 0;transform-style:preserve-3d}
+#flap>.side{position:absolute;left:0;top:0;width:100%;aspect-ratio:4500/1800;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+#flap>.in{transform:rotateX(180deg)}
+#seal{position:absolute;left:29.5%;top:23.5%;width:41%;aspect-ratio:1;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+#sealbox{backface-visibility:hidden;-webkit-backface-visibility:hidden}
+#seal canvas,#seal svg{position:absolute;inset:0;width:100%;height:100%}
+#eshadow{position:absolute;left:50%;top:calc(50% + var(--ew)*.3222 + 16px);width:calc(var(--ew)*.9);height:18px;margin-left:calc(var(--ew)*-.45);border-radius:50%;background:radial-gradient(closest-side,#2c0006cc,#2c000600)}
+body.sealed #lift,body.sealed #shadow,body.open .env,body.open #eshadow{visibility:hidden}
+#again{position:absolute;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));min-height:44px;padding:0 14px;border:0;border-radius:22px;background:#0000;color:#fff;font:inherit;cursor:pointer;opacity:0;visibility:hidden;transition:opacity .5s}
+body.open #again{opacity:.85;visibility:visible}
+#again:focus-visible{outline:3px solid #fff}
+</style>
+</head>
+<body class="sealed">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <clipPath id="cut"><path class="shape"/></clipPath>
+    <clipPath id="panel"><path d="M493 130H3890A510 510 0 0 0 4253 493V1803A510 510 0 0 0 3890 2166H493A510 510 0 0 0 130 1803V493A510 510 0 0 0 493 130Z"/></clipPath>
+    <pattern id="grain" width="700" height="700" patternUnits="userSpaceOnUse"><image href="grain.png" width="700" height="700"/></pattern>
+    <path id="h" d="M0 62C-22 36-62 12-62-22C-62-58-18-68 0-34C18-68 62-58 62-22C62 12 22 36 0 62Z"/>
+    <!-- Printed on both sides: paper, rays, double border, corner hearts -->
+    <g id="stock">
+      <rect width="4383" height="2296" fill="var(--paper)"/>
+      <path d="M1975 1140L5370 949L5370 1331ZM1975 1140L5327 1710L5242 2081ZM1975 1140L5116 2441L4951 2785ZM1975 1140L4748 3107L4510 3406ZM1975 1140L4241 3675L3942 3913ZM1975 1140L3620 4116L3276 4281ZM1975 1140L2916 4407L2545 4492ZM1975 1140L2166 4535L1784 4535ZM1975 1140L1405 4492L1034 4407ZM1975 1140L674 4281L330 4116ZM1975 1140L8 3913L-291 3675ZM1975 1140L-560 3406L-798 3107ZM1975 1140L-1001 2785L-1166 2441ZM1975 1140L-1292 2081L-1377 1710ZM1975 1140L-1420 1331L-1420 949ZM1975 1140L-1377 570L-1292 199ZM1975 1140L-1166 -161L-1001 -505ZM1975 1140L-798 -827L-560 -1126ZM1975 1140L-291 -1395L8 -1633ZM1975 1140L330 -1836L674 -2001ZM1975 1140L1034 -2127L1405 -2212ZM1975 1140L1784 -2255L2166 -2255ZM1975 1140L2545 -2212L2916 -2127ZM1975 1140L3276 -2001L3620 -1836ZM1975 1140L3942 -1633L4241 -1395ZM1975 1140L4510 -1126L4748 -827ZM1975 1140L4951 -505L5116 -161ZM1975 1140L5242 199L5327 570Z" fill="var(--ray)" clip-path="url(#panel)"/>
+      <path d="M493 130H3890A510 510 0 0 0 4253 493V1803A510 510 0 0 0 3890 2166H493A510 510 0 0 0 130 1803V493A510 510 0 0 0 493 130Z" fill="none" stroke="var(--line)" stroke-width="18"/>
+      <path d="M535 186H3848A566 566 0 0 0 4197 535V1761A566 566 0 0 0 3848 2110H535A566 566 0 0 0 186 1761V535A566 566 0 0 0 535 186Z" fill="none" stroke="var(--line)" stroke-width="13" stroke-dasharray="46 28"/>
+      <g fill="var(--line)"><use href="#h" transform="translate(512 505)"/><use href="#h" transform="translate(512 1791)"/><use href="#h" transform="translate(3871 505)"/><use href="#h" transform="translate(3871 1791)"/></g>
+    </g>
+    <g id="stock-back">
+      <rect width="4383" height="2296" fill="var(--paper)"/>
+      <path d="M1290 1090L4884 888L4884 1292ZM1290 1090L4839 1693L4749 2087ZM1290 1090L4616 2468L4441 2831ZM1290 1090L4226 3173L3974 3489ZM1290 1090L3689 3774L3373 4026ZM1290 1090L3031 4241L2668 4416ZM1290 1090L2287 4549L1893 4639ZM1290 1090L1492 4684L1088 4684ZM1290 1090L687 4639L293 4549ZM1290 1090L-88 4416L-451 4241ZM1290 1090L-793 4026L-1109 3774ZM1290 1090L-1394 3489L-1646 3173ZM1290 1090L-1861 2831L-2036 2468ZM1290 1090L-2169 2087L-2259 1693ZM1290 1090L-2304 1292L-2304 888ZM1290 1090L-2259 487L-2169 93ZM1290 1090L-2036 -288L-1861 -651ZM1290 1090L-1646 -993L-1394 -1309ZM1290 1090L-1109 -1594L-793 -1846ZM1290 1090L-451 -2061L-88 -2236ZM1290 1090L293 -2369L687 -2459ZM1290 1090L1088 -2504L1492 -2504ZM1290 1090L1893 -2459L2287 -2369ZM1290 1090L2668 -2236L3031 -2061ZM1290 1090L3373 -1846L3689 -1594ZM1290 1090L3974 -1309L4226 -993ZM1290 1090L4441 -651L4616 -288ZM1290 1090L4749 93L4839 487Z" fill="var(--ray)" clip-path="url(#panel)"/>
+      <path d="M493 130H3890A510 510 0 0 0 4253 493V1803A510 510 0 0 0 3890 2166H493A510 510 0 0 0 130 1803V493A510 510 0 0 0 493 130Z" fill="none" stroke="var(--line)" stroke-width="18"/>
+      <path d="M535 186H3848A566 566 0 0 0 4197 535V1761A566 566 0 0 0 3848 2110H535A566 566 0 0 0 186 1761V535A566 566 0 0 0 535 186Z" fill="none" stroke="var(--line)" stroke-width="13" stroke-dasharray="46 28"/>
+      <g fill="var(--line)"><use href="#h" transform="translate(512 505)"/><use href="#h" transform="translate(512 1791)"/><use href="#h" transform="translate(3871 505)"/><use href="#h" transform="translate(3871 1791)"/></g>
+    </g>
+    <path id="words" d="M2365 917H2350V977Q2337 985 2312 990Q2287 996 2257 996Q2201 996 2170 967Q2138 937 2138 876Q2138 813 2169 784Q2201 755 2260 755Q2288 755 2313 761Q2338 767 2350 775V846H2275V832Q2275 819 2270 814Q2265 808 2254 808Q2242 808 2237 814Q2232 819 2232 832V919Q2232 932 2237 937Q2242 943 2254 943Q2265 943 2270 937Q2275 932 2275 919V917H2259V873H2365ZM2372 876Q2372 813 2402 784Q2431 755 2486 755Q2541 755 2570 784Q2600 813 2600 876Q2600 939 2570 967Q2541 996 2486 996Q2431 996 2402 967Q2372 939 2372 876ZM2506 921V831Q2506 819 2501 814Q2496 808 2486 808Q2476 808 2471 814Q2466 819 2466 831V921Q2466 932 2471 938Q2476 943 2486 943Q2496 943 2501 938Q2506 932 2506 921ZM2609 876Q2609 813 2638 784Q2668 755 2723 755Q2777 755 2807 784Q2837 813 2837 876Q2837 939 2807 967Q2777 996 2723 996Q2668 996 2638 967Q2609 939 2609 876ZM2743 921V831Q2743 819 2738 814Q2733 808 2723 808Q2713 808 2708 814Q2702 819 2702 831V921Q2702 932 2708 938Q2713 943 2723 943Q2733 943 2738 938Q2743 932 2743 921ZM2847 943H2862V809H2847V759H2969Q3018 759 3048 787Q3077 814 3077 876Q3077 937 3048 965Q3018 992 2969 992H2847ZM2963 943Q2973 943 2978 938Q2984 932 2984 921V831Q2984 808 2963 808H2946V943ZM3177 992V943H3192V808H3177V759H3356V837H3303V808H3276V858H3321V892H3276V943H3315V992ZM3364 876Q3364 813 3394 784Q3424 755 3479 755Q3533 755 3563 784Q3593 813 3593 876Q3593 939 3563 967Q3533 996 3479 996Q3424 996 3394 967Q3364 939 3364 876ZM3499 921V831Q3499 819 3494 814Q3489 808 3479 808Q3468 808 3463 814Q3458 819 3458 831V921Q3458 932 3463 938Q3468 943 3479 943Q3489 943 3494 938Q3499 932 3499 921ZM3603 943H3618V808H3603V759H3740Q3779 759 3799 775Q3820 791 3820 827Q3820 847 3811 861Q3803 876 3788 882L3789 885Q3817 889 3817 920V943H3831V992H3737V922Q3737 910 3733 904Q3730 898 3722 896Q3715 894 3702 894V943H3721V992H3603ZM3718 857Q3727 857 3731 853Q3735 848 3735 838V828Q3735 818 3731 813Q3727 808 3718 808H3702V857ZM2138 1174Q2138 1124 2162 1101Q2185 1079 2228 1079Q2271 1079 2294 1101Q2318 1124 2318 1174Q2318 1223 2294 1246Q2271 1268 2228 1268Q2185 1268 2162 1246Q2138 1223 2138 1174ZM2244 1209V1138Q2244 1129 2240 1125Q2236 1121 2228 1121Q2220 1121 2216 1125Q2212 1129 2212 1138V1209Q2212 1218 2216 1222Q2220 1226 2228 1226Q2236 1226 2240 1222Q2244 1218 2244 1209ZM2461 1082H2538V1121H2526V1265H2460L2392 1159V1226H2403V1265H2326V1226H2337V1121H2326V1082H2411L2472 1176V1121H2461ZM2547 1265V1226H2559V1121H2547V1082H2706V1153H2653V1121H2625V1158H2645V1185H2625V1226H2653V1189H2706V1265ZM2785 1226H2797V1121H2785V1082H2888Q2919 1082 2935 1095Q2951 1108 2951 1137Q2951 1167 2935 1180Q2919 1193 2888 1193H2863V1226H2885V1265H2785ZM2871 1159Q2884 1159 2884 1144V1136Q2884 1128 2881 1124Q2877 1121 2871 1121H2863V1159ZM3131 1226H3140V1265H3048V1226H3062L3059 1208H3027L3023 1226H3037V1265H2957V1226H2966L3006 1082H3091ZM3032 1183H3054L3044 1136H3042ZM3148 1265V1226H3160V1121H3148V1082H3237V1121H3226V1226H3237V1265ZM3247 1226H3258V1121H3247V1082H3355Q3385 1082 3401 1095Q3417 1107 3417 1135Q3417 1151 3410 1162Q3404 1174 3392 1178L3393 1181Q3415 1184 3415 1208V1226H3426V1265H3352V1210Q3352 1201 3349 1196Q3346 1191 3341 1190Q3335 1188 3324 1188V1226H3340V1265H3247ZM3337 1159Q3344 1159 3347 1156Q3351 1152 3351 1144V1136Q3351 1128 3347 1124Q3344 1121 3337 1121H3324V1159ZM3504 1174Q3504 1124 3527 1101Q3551 1079 3594 1079Q3637 1079 3660 1101Q3683 1124 3683 1174Q3683 1223 3660 1246Q3637 1268 3594 1268Q3551 1268 3527 1246Q3504 1223 3504 1174ZM3610 1209V1138Q3610 1129 3606 1125Q3602 1121 3594 1121Q3586 1121 3582 1125Q3578 1129 3578 1138V1209Q3578 1218 3582 1222Q3586 1226 3594 1226Q3602 1226 3606 1222Q3610 1218 3610 1209ZM3691 1265V1226H3703V1121H3691V1082H3832V1143H3790V1121H3769V1160H3804V1187H3769V1226H3800V1265ZM2137 1526V1480H2188Q2188 1487 2191 1490Q2195 1494 2203 1494Q2210 1494 2213 1491Q2217 1489 2217 1485Q2217 1481 2214 1479Q2211 1476 2203 1473L2183 1466Q2158 1456 2146 1443Q2135 1430 2135 1408Q2135 1380 2153 1366Q2171 1352 2213 1352Q2233 1352 2251 1356Q2268 1360 2279 1367V1408H2233Q2233 1397 2219 1397Q2212 1397 2209 1398Q2206 1400 2206 1404Q2206 1408 2209 1411Q2213 1413 2220 1416L2240 1423Q2265 1431 2276 1444Q2287 1457 2287 1479Q2287 1508 2268 1523Q2248 1538 2210 1538Q2187 1538 2168 1534Q2148 1531 2137 1526ZM2304 1471V1393H2293V1355H2378V1393H2369V1482Q2369 1490 2372 1494Q2376 1497 2382 1497Q2389 1497 2392 1494Q2396 1490 2396 1482V1393H2387V1355H2466V1393H2454V1471Q2454 1506 2435 1522Q2416 1538 2380 1538Q2344 1538 2324 1522Q2304 1506 2304 1471ZM2607 1355H2683V1393H2671V1535H2607L2539 1431V1497H2550V1535H2474V1497H2486V1393H2474V1355H2558L2618 1448V1393H2607ZM2866 1477H2854V1523Q2844 1529 2825 1534Q2805 1538 2783 1538Q2739 1538 2715 1515Q2690 1493 2690 1445Q2690 1396 2715 1374Q2739 1352 2784 1352Q2806 1352 2825 1357Q2845 1361 2854 1367V1422H2797V1411Q2797 1402 2793 1397Q2789 1393 2780 1393Q2771 1393 2767 1397Q2763 1402 2763 1411V1479Q2763 1489 2767 1493Q2771 1497 2780 1497Q2789 1497 2793 1493Q2797 1489 2797 1479V1477H2784V1443H2866ZM2872 1535V1497H2884V1393H2872V1355H2970V1393H2949V1497H2969V1476H3015V1535ZM3193 1497H3202V1535H3111V1497H3125L3122 1479H3090L3087 1497H3100V1535H3021V1497H3031L3070 1355H3154ZM3095 1454H3117L3107 1408H3105ZM3209 1526V1480H3260Q3260 1487 3263 1490Q3266 1494 3275 1494Q3282 1494 3285 1491Q3288 1489 3288 1485Q3288 1481 3285 1479Q3282 1476 3275 1473L3255 1466Q3229 1456 3218 1443Q3207 1430 3207 1408Q3207 1380 3225 1366Q3242 1352 3284 1352Q3304 1352 3322 1356Q3340 1360 3351 1367V1408H3304Q3304 1397 3290 1397Q3283 1397 3280 1398Q3277 1400 3277 1404Q3277 1408 3281 1411Q3284 1413 3292 1416L3312 1423Q3336 1431 3347 1444Q3359 1457 3359 1479Q3359 1508 3339 1523Q3319 1538 3281 1538Q3259 1538 3239 1534Q3219 1531 3209 1526ZM3364 1526V1480H3415Q3415 1487 3418 1490Q3422 1494 3430 1494Q3437 1494 3441 1491Q3444 1489 3444 1485Q3444 1481 3441 1479Q3438 1476 3430 1473L3410 1466Q3385 1456 3374 1443Q3362 1430 3362 1408Q3362 1380 3380 1366Q3398 1352 3440 1352Q3460 1352 3478 1356Q3495 1360 3506 1367V1408H3460Q3460 1397 3446 1397Q3439 1397 3436 1398Q3433 1400 3433 1404Q3433 1408 3436 1411Q3440 1413 3447 1416L3467 1423Q3492 1431 3503 1444Q3514 1457 3514 1479Q3514 1508 3495 1523Q3475 1538 3437 1538Q3415 1538 3395 1534Q3375 1531 3364 1526ZM3521 1535V1497H3532V1393H3521V1355H3677V1425H3625V1393H3597V1430H3617V1456H3597V1497H3625V1461H3677V1535ZM3685 1526V1480H3736Q3736 1487 3739 1490Q3742 1494 3751 1494Q3758 1494 3761 1491Q3764 1489 3764 1485Q3764 1481 3761 1479Q3758 1476 3751 1473L3731 1466Q3705 1456 3694 1443Q3683 1430 3683 1408Q3683 1380 3701 1366Q3719 1352 3760 1352Q3780 1352 3798 1356Q3816 1360 3827 1367V1408H3780Q3780 1397 3766 1397Q3759 1397 3756 1398Q3753 1400 3753 1404Q3753 1408 3757 1411Q3760 1413 3768 1416L3788 1423Q3812 1431 3824 1444Q3835 1457 3835 1479Q3835 1508 3815 1523Q3795 1538 3757 1538Q3735 1538 3715 1534Q3695 1531 3685 1526Z"/>
+    <!-- Envelope -->
+    <clipPath id="c-rect"><path d="M0 0H4500V2900H0Z"/></clipPath><clipPath id="c-flap"><path d="M0 0H4500L2250 1800Z"/></clipPath><clipPath id="c-pocket"><path d="M0 0L2250 1650L4500 0V2900H0Z"/></clipPath><clipPath id="c-bottom"><path d="M0 2900L2250 1340L4500 2900Z"/></clipPath>
+    <g id="e-rays"><rect width="4500" height="2900" fill="var(--e-pink)"/><path d="M2250 1640L5645 1449L5645 1831ZM2250 1640L5602 2210L5517 2581ZM2250 1640L5391 2941L5226 3285ZM2250 1640L5023 3607L4785 3906ZM2250 1640L4516 4175L4217 4413ZM2250 1640L3895 4616L3551 4781ZM2250 1640L3191 4907L2820 4992ZM2250 1640L2441 5035L2059 5035ZM2250 1640L1680 4992L1309 4907ZM2250 1640L949 4781L605 4616ZM2250 1640L283 4413L-16 4175ZM2250 1640L-285 3906L-523 3607ZM2250 1640L-726 3285L-891 2941ZM2250 1640L-1017 2581L-1102 2210ZM2250 1640L-1145 1831L-1145 1449ZM2250 1640L-1102 1070L-1017 699ZM2250 1640L-891 339L-726 -5ZM2250 1640L-523 -327L-285 -626ZM2250 1640L-16 -895L283 -1133ZM2250 1640L605 -1336L949 -1501ZM2250 1640L1309 -1627L1680 -1712ZM2250 1640L2059 -1755L2441 -1755ZM2250 1640L2820 -1712L3191 -1627ZM2250 1640L3551 -1501L3895 -1336ZM2250 1640L4217 -1133L4516 -895ZM2250 1640L4785 -626L5023 -327ZM2250 1640L5226 -5L5391 339ZM2250 1640L5517 699L5602 1070Z" fill="var(--e-red)"/></g>
+    <path id="addr" d="M1467 1285V1248H1478V1147H1467V1110H1601V1168H1562V1147H1541V1184H1575V1210H1541V1248H1570V1285ZM1720 1160V1203Q1711 1199 1700 1199Q1686 1199 1678 1206Q1671 1214 1671 1229V1248H1691V1285H1609V1248H1619V1197H1609V1160H1671V1176Q1677 1167 1685 1162Q1693 1157 1705 1157Q1709 1157 1713 1158Q1717 1159 1720 1160ZM1726 1222Q1726 1190 1744 1174Q1762 1157 1794 1157Q1827 1157 1844 1174Q1862 1191 1862 1222Q1862 1255 1844 1271Q1826 1288 1794 1288Q1762 1288 1744 1271Q1726 1255 1726 1222ZM1807 1234V1211Q1807 1204 1804 1200Q1801 1197 1794 1197Q1788 1197 1784 1200Q1781 1204 1781 1211V1234Q1781 1241 1784 1245Q1788 1248 1794 1248Q1801 1248 1804 1245Q1807 1241 1807 1234ZM2097 1248V1285H2025V1248H2035V1211Q2035 1204 2032 1200Q2029 1197 2022 1197Q2009 1197 2009 1211V1248H2018V1285H1948V1248H1957V1211Q1957 1204 1954 1200Q1951 1197 1944 1197Q1931 1197 1931 1211V1248H1940V1285H1869V1248H1879V1197H1869V1160H1931V1177Q1947 1157 1971 1157Q1985 1157 1994 1163Q2003 1170 2006 1181Q2014 1170 2025 1163Q2035 1157 2049 1157Q2068 1157 2077 1169Q2087 1180 2087 1201V1248ZM2172 1248H2183V1147H2172V1110H2275Q2303 1110 2319 1121Q2335 1133 2335 1154Q2335 1168 2328 1177Q2322 1186 2314 1190Q2305 1195 2297 1197V1199Q2313 1200 2326 1209Q2339 1218 2339 1240Q2339 1263 2321 1274Q2303 1285 2275 1285H2172ZM2258 1184Q2265 1184 2268 1180Q2271 1177 2271 1169V1161Q2271 1154 2268 1150Q2265 1147 2258 1147H2246V1184ZM2260 1248Q2266 1248 2269 1245Q2273 1241 2273 1234V1224Q2273 1216 2269 1213Q2266 1209 2260 1209H2246V1248ZM2477 1248V1285H2417V1270Q2412 1277 2404 1283Q2395 1288 2382 1288Q2365 1288 2355 1279Q2346 1270 2346 1254Q2346 1211 2418 1210Q2417 1202 2412 1200Q2407 1197 2394 1197Q2384 1197 2373 1199Q2361 1201 2351 1205V1163Q2363 1160 2377 1159Q2391 1157 2405 1157Q2438 1157 2452 1169Q2467 1181 2467 1206V1248ZM2417 1232Q2407 1232 2402 1235Q2396 1238 2396 1244Q2396 1248 2399 1250Q2401 1253 2405 1253Q2411 1253 2414 1248Q2417 1243 2417 1234ZM2595 1160V1203Q2586 1199 2576 1199Q2561 1199 2554 1206Q2546 1214 2546 1229V1248H2566V1285H2484V1248H2494V1197H2484V1160H2546V1176Q2552 1167 2560 1162Q2569 1157 2580 1157Q2585 1157 2589 1158Q2593 1159 2595 1160ZM2664 1270V1285H2603V1248H2612V1147H2603V1110H2664V1175Q2670 1168 2679 1162Q2688 1157 2699 1157Q2722 1157 2734 1174Q2745 1191 2745 1222Q2745 1254 2734 1271Q2722 1288 2699 1288Q2688 1288 2679 1283Q2670 1277 2664 1270ZM2690 1234V1211Q2690 1204 2687 1200Q2684 1197 2677 1197Q2671 1197 2667 1200Q2664 1204 2664 1211V1234Q2664 1241 2667 1245Q2671 1248 2677 1248Q2684 1248 2687 1245Q2690 1241 2690 1234ZM2751 1222Q2751 1190 2769 1174Q2787 1157 2819 1157Q2851 1157 2869 1174Q2887 1191 2887 1222Q2887 1255 2869 1271Q2851 1288 2819 1288Q2787 1288 2769 1271Q2751 1255 2751 1222ZM2832 1234V1211Q2832 1204 2828 1200Q2825 1197 2819 1197Q2812 1197 2809 1200Q2806 1204 2806 1211V1234Q2806 1241 2809 1245Q2812 1248 2819 1248Q2825 1248 2828 1245Q2832 1241 2832 1234ZM2892 1222Q2892 1191 2904 1174Q2915 1157 2938 1157Q2950 1157 2958 1162Q2967 1168 2973 1175V1147H2960V1110H3025V1248H3035V1285H2973V1270Q2967 1277 2958 1283Q2950 1288 2938 1288Q2915 1288 2904 1271Q2892 1254 2892 1222ZM2973 1234V1211Q2973 1204 2970 1200Q2966 1197 2960 1197Q2953 1197 2950 1200Q2947 1204 2947 1211V1234Q2947 1241 2950 1245Q2953 1248 2960 1248Q2966 1248 2970 1245Q2973 1241 2973 1234ZM1395 1778V1737H1385V1700Q1394 1700 1398 1696Q1402 1691 1402 1683V1673H1450V1700H1480V1737H1450V1774Q1450 1781 1453 1785Q1456 1788 1463 1788Q1471 1788 1481 1786V1821Q1475 1824 1464 1826Q1454 1828 1443 1828Q1419 1828 1407 1817Q1395 1805 1395 1778ZM1488 1762Q1488 1730 1506 1714Q1524 1697 1556 1697Q1588 1697 1606 1714Q1624 1731 1624 1762Q1624 1795 1606 1811Q1588 1828 1556 1828Q1524 1828 1506 1811Q1488 1795 1488 1762ZM1569 1774V1751Q1569 1744 1566 1740Q1562 1737 1556 1737Q1549 1737 1546 1740Q1543 1744 1543 1751V1774Q1543 1781 1546 1785Q1549 1788 1556 1788Q1562 1788 1566 1785Q1569 1781 1569 1774ZM1709 1799V1711H1809V1716Q1809 1743 1835 1743Q1848 1743 1855 1736Q1862 1728 1862 1713V1518H1817V1436H2027V1518H2002V1686Q2002 1760 1959 1796Q1916 1832 1839 1832Q1801 1832 1766 1823Q1732 1814 1709 1799ZM2046 1825V1743H2071V1518H2046V1436H2236V1518H2211V1743H2236V1825ZM2544 1436H2708V1518H2683V1825H2542L2396 1600V1743H2420V1825H2256V1743H2281V1518H2256V1436H2436L2568 1636V1518H2544ZM3089 1743H3110V1825H2921V1743H2941L2912 1702H2907L2878 1743H2899V1825H2724V1743H2750L2846 1635L2746 1518H2725V1436H2912V1518H2893L2921 1559H2926L2953 1518H2934V1436H3108V1518H3082L2987 1624Z"/>
+    <pattern id="e-lining" width="420" height="420" patternUnits="userSpaceOnUse"><rect width="420" height="420" fill="#b5121c"/><g fill="#d93a45"><path d="M0 62C-22 36-62 12-62-22C-62-58-18-68 0-34C18-68 62-58 62-22C62 12 22 36 0 62Z" transform="translate(105 110)"/><path d="M0 62C-22 36-62 12-62-22C-62-58-18-68 0-34C18-68 62-58 62-22C62 12 22 36 0 62Z" transform="translate(315 320)"/></g></pattern>
+    <pattern id="e-lining2" href="#e-lining" patternTransform="scale(1 -1)"/>
+  </defs>
+</svg>
+
+<main id="stage" tabindex="0" role="button" aria-label="A sealed envelope. Press Enter to open it.">
+  <div id="shadow"></div>
+  <div id="eshadow"></div>
+  <div id="world">
+  <div class="env" id="ebackp"><svg viewBox="0 0 4500 2900"><rect width="4500" height="2900" fill="url(#e-lining)"/><rect width="4500" height="2900" fill="#5a0010" fill-opacity=".28"/></svg></div>
+  <div class="env" id="eaddr"><div><svg viewBox="0 0 4500 2900" role="img" aria-label="From Barbod to JINX">
+    <g clip-path="url(#c-rect)"><g transform="translate(2250 1450) scale(1.2) translate(-2250 -1640)"><use href="#e-rays"/></g></g>
+    <path d="M1070 640H3430A250 250 0 0 0 3680 890V2010A250 250 0 0 0 3430 2260H1070A250 250 0 0 0 820 2010V890A250 250 0 0 0 1070 640Z" fill="#ffe6ef"/><path d="M1140 710H3360A250 250 0 0 0 3610 960V1940A250 250 0 0 0 3360 2190H1140A250 250 0 0 0 890 1940V960A250 250 0 0 0 1140 710Z" fill="none" stroke="var(--e-green)" stroke-width="20"/><path d="M1195 765H3305A250 250 0 0 0 3555 1015V1885A250 250 0 0 0 3305 2135H1195A250 250 0 0 0 945 1885V1015A250 250 0 0 0 1195 765Z" fill="none" stroke="var(--e-red)" stroke-width="13" stroke-dasharray="46 28"/>
+    <use href="#addr" fill="var(--e-green)"/>
+    <rect x="3.5" y="3.5" width="4493" height="2893" fill="none" stroke="#fff0f6" stroke-width="7"/>
+    <rect width="4500" height="2900" fill="url(#grain)"/></svg></div></div>
+  <div id="lift">
+  <div id="card">
+    <div class="layer" style="transform:translateZ(-.75px)"><svg viewBox="0 0 4383 2296"><path class="shape" fill="var(--edge)"/></svg></div>
+    <div class="layer"><svg viewBox="0 0 4383 2296"><path class="shape" fill="var(--edge)"/></svg></div>
+    <div class="layer" style="transform:translateZ(.75px)"><svg viewBox="0 0 4383 2296"><path class="shape" fill="var(--edge)"/></svg></div>
+
+    <!-- FRONT -->
+    <div class="face front">
+      <svg viewBox="0 0 4383 2296"><g clip-path="url(#cut)">
+        <use href="#stock"/>
+        <image href="art.png" x="540" y="330" width="3320" height="1660"/>
+        <rect width="4383" height="2296" fill="url(#grain)"/>
+      </g></svg>
+      <svg class="shade" viewBox="0 0 4383 2296"><path class="shape" fill="var(--dark)"/></svg>
+    </div>
+
+    <!-- BACK (drawn the right way round, not mirrored) -->
+    <div class="face back">
+      <svg viewBox="0 0 4383 2296"><g clip-path="url(#cut)">
+        <use href="#stock-back"/>
+        <image href="back-heart.webp" x="611" y="360" width="1358" height="1560"/>
+        <use href="#words" x="18" y="18" fill="var(--line)"/><use href="#words" fill="#000"/>
+        <rect width="4383" height="2296" fill="url(#grain)"/>
+      </g></svg>
+      <svg class="shade" viewBox="0 0 4383 2296"><path class="shape" fill="var(--dark)"/></svg>
+    </div>
+  </div>
+  </div>
+  <div class="env" id="epocket"><svg viewBox="0 0 4500 2900">
+    <g clip-path="url(#c-pocket)"><use href="#e-rays"/><path d="M0 2900L2250 1340L4500 2900Z" transform="translate(0 -14)" fill="none" stroke="#5a0010" stroke-opacity="0.07" stroke-width="150" stroke-linejoin="round"/><path d="M0 2900L2250 1340L4500 2900Z" transform="translate(0 -14)" fill="none" stroke="#5a0010" stroke-opacity="0.07" stroke-width="110" stroke-linejoin="round"/><path d="M0 2900L2250 1340L4500 2900Z" transform="translate(0 -14)" fill="none" stroke="#5a0010" stroke-opacity="0.07" stroke-width="75" stroke-linejoin="round"/><path d="M0 2900L2250 1340L4500 2900Z" transform="translate(0 -14)" fill="none" stroke="#5a0010" stroke-opacity="0.07" stroke-width="45" stroke-linejoin="round"/><path d="M0 2900L2250 1340L4500 2900Z" transform="translate(0 -14)" fill="none" stroke="#5a0010" stroke-opacity="0.07" stroke-width="22" stroke-linejoin="round"/></g>
+    <path d="M0 0L2250 1650L4500 0V2900H0Z" fill="none" stroke="#fff0f6" stroke-width="7"/>
+    <g clip-path="url(#c-bottom)"><use href="#e-rays"/></g>
+    <path d="M0 2900L2250 1340L4500 2900Z" fill="none" stroke="#fff0f6" stroke-width="7"/>
+    <g id="under" clip-path="url(#c-pocket)"><path d="M0 0H4500L2250 1800Z" transform="translate(0 40)" fill="none" stroke="#5a0010" stroke-opacity="0.09" stroke-width="150" stroke-linejoin="round"/><path d="M0 0H4500L2250 1800Z" transform="translate(0 40)" fill="none" stroke="#5a0010" stroke-opacity="0.09" stroke-width="110" stroke-linejoin="round"/><path d="M0 0H4500L2250 1800Z" transform="translate(0 40)" fill="none" stroke="#5a0010" stroke-opacity="0.09" stroke-width="75" stroke-linejoin="round"/><path d="M0 0H4500L2250 1800Z" transform="translate(0 40)" fill="none" stroke="#5a0010" stroke-opacity="0.09" stroke-width="45" stroke-linejoin="round"/><path d="M0 0H4500L2250 1800Z" transform="translate(0 40)" fill="none" stroke="#5a0010" stroke-opacity="0.09" stroke-width="22" stroke-linejoin="round"/></g>
+    <rect width="4500" height="2900" fill="url(#grain)" clip-path="url(#c-pocket)"/></svg></div>
+  <div class="env" id="flap">
+    <div class="side"><svg viewBox="0 0 4500 1800"><g clip-path="url(#c-flap)"><use href="#e-rays"/></g><path d="M0 0H4500L2250 1800Z" fill="none" stroke="#fff0f6" stroke-width="7"/><rect width="4500" height="1860" fill="url(#grain)" clip-path="url(#c-flap)"/></svg></div>
+    <div class="side in"><svg viewBox="0 0 4500 1800"><g transform="translate(0 1800) scale(1 -1)"><path d="M0 0H4500L2250 1800Z" fill="url(#e-lining2)"/><path d="M0 0H4500L2250 1800Z" fill="none" stroke="#fff0f6" stroke-width="7"/></g></svg></div>
+  </div>
+  <div class="env" id="sealbox">
+    <div id="seal">
+      <svg id="sealsh" viewBox="-180 -180 360 360" aria-hidden="true"><g fill="#4a000c" fill-opacity=".13"><path class="sh" transform="translate(3 9) scale(1.1)"/><path class="sh" transform="translate(3 8) scale(1.06)"/><path class="sh" transform="translate(2 7) scale(1.03)"/><path class="sh" transform="translate(2 5)"/></g><path id="flat" class="sh" fill="#c8101c"/></svg>
+      <canvas id="chrome" width="800" height="800"></canvas>
+    </div>
+  </div>
+  </div>
+  <p id="hint">Tap or swipe to turn it over</p>
+  <button id="again" type="button">Seal it again</button>
+</main>
+
+<script>
+{
+  // ---- Coupon outline: scooped corners, with perforation bites along the straight edges
+  const W=4383,H=2296,R=390,BITE=38;
+  const edge=(len,n,dx,dy)=>{            // n bites, evenly spaced along one edge
+    const gap=len/n,flat=(gap-2*BITE)/2,l=v=>`l${v*dx} ${v*dy}`;
+    return (l(flat)+`a${BITE} ${BITE} 0 0 0 ${2*BITE*dx} ${2*BITE*dy}`+l(flat)).repeat(n);
+  };
+  const A=`A${R} ${R} 0 0 0 `,LW=W-2*R,LH=H-2*R;
+  const d=`M${R} 0${edge(LW,30,1,0)}${A}${W} ${R}${edge(LH,13,0,1)}${A}${W-R} ${H}${edge(LW,30,-1,0)}${A}0 ${H-R}${edge(LH,13,0,-1)}${A}${R} 0Z`;
+  document.querySelectorAll('.shape').forEach(p=>p.setAttribute('d',d));
+
+  // ---- Feel: change these to tune it
+  const TURN=.55;      // degrees per pixel, sideways
+  const TILT=.28;      // degrees per pixel, up and down
+  const MAX_TILT=38;
+  const THROW=170;     // how far a flick carries, in ms of its speed
+  const STIFF=95,DAMP=13;  // settling spring
+  const SWAY=9;        // how far the sealed envelope sways by itself, in degrees
+
+  const $=i=>document.getElementById(i),stage=$('stage'),card=$('card'),shadow=$('shadow'),hint=$('hint'),
+    world=$('world'),lift=$('lift'),flap=$('flap'),seal=$('seal'),sealbox=$('sealbox'),sealsh=$('sealsh'),eshadow=$('eshadow'),
+    parts=[$('ebackp'),$('epocket'),$('eaddr')],shades=[...document.querySelectorAll('.shade')],
+    calm=matchMedia('(prefers-reduced-motion:reduce)'),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+  // ---- Chrome heart: an inflated heart whose surface mirrors a small light studio
+  const HEART='M0 70C-24 44-72 14-72-26C-72-64-22-74 0-38C22-74 72-64 72-26C72 14 24 44 0 70Z';
+  document.querySelectorAll('.sh').forEach(e=>e.setAttribute('d',HEART));
+  const chrome=(()=>{
+    const cv=$('chrome'),gl=cv.getContext('webgl2',{alpha:true,antialias:false,premultipliedAlpha:true});
+    if(!gl)return()=>{};
+    const N=256,draw=(size,grow)=>{
+      const c=document.createElement('canvas');c.width=c.height=size;
+      const g=c.getContext('2d',{willReadFrequently:true}),k=size/180,p=new Path2D(HEART);
+      g.setTransform(k,0,0,k,size/2,size/2);g.fillStyle=g.strokeStyle='#fff';g.lineJoin='round';
+      g.fill(p);if(grow){g.lineWidth=grow;g.stroke(p)}
+      return{c,g};
+    };
+    // Inflate: solve for a membrane pushed up from inside the outline
+    const inside=draw(N,3).g.getImageData(0,0,N,N).data,u=new Float32Array(N*N);
+    for(let it=0;it<420;it++)for(let y=1;y<N-1;y++)for(let x=1+((y+it)&1);x<N-1;x+=2){
+      const i=y*N+x;
+      if(inside[i*4+3]>127)u[i]+=1.95*((u[i-1]+u[i+1]+u[i-N]+u[i+N]+1)/4-u[i]);
+    }
+    let top=0;for(const v of u)top=Math.max(top,v);
+    let a=u.map(v=>Math.sqrt(Math.max(v,0)/top));
+    for(let r=0;r<3;r++){const b=a.slice();for(let i=N+1;i<N*N-N-1;i++)b[i]=(a[i]*4+a[i-1]+a[i+1]+a[i-N]+a[i+N])/8;a=b}
+    const nm=new Float32Array(N*N*4),K=N*.2;
+    for(let y=1;y<N-1;y++)for(let x=1;x<N-1;x++){
+      const i=y*N+x,dx=-(a[i+1]-a[i-1])*.5*K,dy=(a[i+N]-a[i-N])*.5*K,l=Math.hypot(dx,dy,1);
+      nm.set([dx/l,dy/l,1/l,a[i]],i*4);
+    }
+    const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o};
+    const pr=gl.createProgram();
+    gl.attachShader(pr,sh(gl.VERTEX_SHADER,`#version 300 es
+in vec2 p;out vec2 q;void main(){q=p;gl_Position=vec4(p,0,1);}`));
+    gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,`#version 300 es
+precision highp float;
+in vec2 q;out vec4 o;uniform sampler2D nm,mk;uniform mat3 R;uniform float C;
+float box(vec2 d,vec2 c,vec2 s,float f){vec2 e=abs(d-c)-s;e.x=abs(mod(d.x-c.x+3.14159,6.28318)-3.14159)-s.x;return smoothstep(f,-f,e.x)*smoothstep(f,-f,e.y);}
+float studio(vec3 r){
+  float az=atan(r.x,r.z),el=asin(clamp(r.y,-1.,1.));
+  float l=el>0.?mix(.50,.20,smoothstep(0.,1.3,el)):mix(.04,.42,smoothstep(0.,1.2,-el));
+  l=mix(l,.03,smoothstep(.16,.0,abs(el+.05+.06*sin(az*2.))));      // dark horizon
+  l+=1.05*box(vec2(az,el),vec2(-.62,.78),vec2(.34,.30),.05);        // window, left
+  l+=.80*box(vec2(az,el),vec2(.95,.62),vec2(.13,.52),.05);          // tall strip, right
+  l+=.65*box(vec2(az,el),vec2(1.55,.35),vec2(.10,.60),.05);
+  l+=.75*box(vec2(az,el),vec2(-1.75,.30),vec2(.16,.60),.06);
+  l+=.60*box(vec2(az,el),vec2(.15,-.85),vec2(.75,.09),.07);         // floor light
+  l+=.70*box(vec2(az,el),vec2(2.60,.40),vec2(.20,.60),.06);
+  l+=.60*box(vec2(az,el),vec2(-2.70,-.20),vec2(.20,.45),.06);
+  return l;
+}
+const vec2 D=vec2(.5,-.866);      // the peel starts at the heart's tip
+const float r=.15,PI=3.14159;     // how tight the curl is
+vec2 at(vec2 p){return vec2(p.x,-p.y)*.5+.5;}
+float mask(vec2 p){return texture(mk,at(p)).a;}
+vec3 metal(vec2 p,float th){      // th: how far this bit of the sticker has bent up
+  vec3 n=normalize(texture(nm,at(p)).xyz);
+  float nd=dot(n.xy,D),ns=dot(n.xy,vec2(-D.y,D.x));
+  vec2 b=vec2(nd*cos(th)-n.z*sin(th),nd*sin(th)+n.z*cos(th));
+  n=normalize(R*vec3(D*b.x+vec2(-D.y,D.x)*ns,b.y));
+  float l=studio(reflect(-normalize(vec3(-p*.22,1.)),n));
+  vec3 c=mix(vec3(.13,.0,.015),vec3(.86,.03,.07),smoothstep(.0,.46,l));
+  c=mix(c,vec3(1.,.40,.45),smoothstep(.46,.85,l));
+  c=mix(c,vec3(1.,.97,.97),smoothstep(.85,1.15,l));
+  return mix(c,vec3(1.,.55,.62),pow(1.-clamp(n.z,0.,1.),3.)*.28);
+}
+float turned(vec2 p){             // coverage of the folded-over part
+  float s=dot(p,D)-C;if(s>r)return 0.;
+  float s0=s<0.?PI*r-s:r*(PI-asin(s/r));
+  return mask(p+D*(s0-s))*smoothstep(r,r-.012,s);
+}
+void over(vec3 c,float a){o=vec4(c*a,a)+o*(1.-a);}
+void main(){
+  vec2 p=q*2.;float s=dot(p,D)-C;o=vec4(0);
+  if(s<0.){float m=mask(p);if(m>0.)over(metal(p,0.),m);}
+  float sd=0.;
+  for(int i=1;i<5;i++)sd+=turned(p+vec2(-.028,.045)*float(i))*.11;
+  if(C<1.)over(vec3(.16,0.,.03),sd);
+  if(s>=0.&&s<r){float th=asin(s/r);vec2 g=p+D*(r*th-s);float m=mask(g);if(m>0.)over(metal(g,th),m*smoothstep(r,r-.012,s));}
+  float f=turned(p);
+  if(f>0.){
+    float th=s<0.?PI:PI-asin(s/r);
+    vec3 n=R*vec3(D*sin(th),-cos(th));
+    float li=clamp(dot(n,normalize(vec3(-.45,.55,.75))),0.,1.);
+    vec3 c=mix(vec3(.80,.56,.62),vec3(1.,.93,.95),smoothstep(.15,.8,li));
+    c+=.25*pow(clamp(dot(n,normalize(vec3(.1,.0,1.))),0.,1.),40.)*smoothstep(-.25,.0,s);
+    over(min(c,1.),f);
+  }
+}`));
+    gl.linkProgram(pr);
+    if(!gl.getProgramParameter(pr,gl.LINK_STATUS))return()=>{};
+    gl.useProgram(pr);
+    gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);gl.bindAttribLocation(pr,0,'p');
+    gl.vertexAttribPointer(gl.getAttribLocation(pr,'p'),2,gl.FLOAT,false,0,0);
+    const tex=(unit,name,fill)=>{
+      gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());fill();
+      for(const k of[gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.LINEAR);
+      for(const k of[gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);
+      gl.uniform1i(gl.getUniformLocation(pr,name),unit);
+    };
+    tex(0,'nm',()=>gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA16F,N,N,0,gl.RGBA,gl.FLOAT,nm));
+    tex(1,'mk',()=>gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,draw(560,0).c));
+    $('flat').remove();
+    const at=gl.getUniformLocation(pr,'R'),peel=gl.getUniformLocation(pr,'C');
+    return(rx,ry,c=3)=>{              // same turn as the envelope, with y pointing up
+      const a=-rx*Math.PI/180,b=ry*Math.PI/180,ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(b),sb=Math.sin(b);
+      gl.uniformMatrix3fv(at,false,[cb,-sa*-sb,-sb*ca, 0,ca,sa, sb,-sa*cb,ca*cb]);
+      gl.uniform1f(peel,c);
+      gl.clear(gl.COLOR_BUFFER_BIT);gl.drawArrays(gl.TRIANGLES,0,3);
+    };
+  })();
+
+  // ---- State
+  let phase='sealed',y=0,x=0,vy=0,vx=0,goal=0,held=null,used=false,raf=0,last=0,idle=0;
+
+  // ---- Envelope
+  const ew=()=>parts[0].offsetWidth;
+  const paintEnv=()=>{
+    world.style.transform=`rotateX(${x}deg) rotateY(${y}deg)`;
+    const c=Math.cos(y*Math.PI/180);
+    eshadow.style.transform=`scaleX(${.08+.92*Math.abs(c)})`;
+    if(c>-.05)chrome(x,y);
+  };
+  const pose=(f,drop,ty,z,s)=>{     // flap angle, envelope drop, coupon height, depth and size
+    parts[0].style.transform=`translate3d(0,${drop}px,0)`;
+    parts[1].style.transform=`translate3d(0,${drop}px,4px)`;
+    parts[2].style.transform=`translate3d(0,${drop}px,-2px) rotateY(180deg)`;
+    sealbox.style.transform=`translate3d(0,0,${f?40:8}px)`;
+    flap.style.transform=`translate3d(0,${drop}px,${f<90?6:.5}px) rotateX(${f}deg)`;
+    lift.style.transform=`translate3d(0,${ty}px,${z}px) scale(${s})`;
+    eshadow.style.opacity=drop?0:1;
+  };
+  const sway=t=>{
+    if(phase!=='sealed')return;
+    const dt=Math.min((t-last)/1000||.016,.032);last=t;
+    if(!held){
+      idle+=dt;
+      const k=Math.min(idle/1.5,1),gy=goal+(calm.matches?0:k*SWAY*Math.sin(idle*1.15)),gx=calm.matches?0:k*SWAY*.45*Math.sin(idle*.8+1);
+      vy+=((gy-y)*60-vy*9)*dt;y+=vy*dt;vx+=((gx-x)*60-vx*9)*dt;x+=vx*dt;
+      paintEnv();
+    }
+    raf=requestAnimationFrame(sway);
+  };
+  const seq=(from,to)=>t=>clamp((t-from)/(to-from),0,1);
+  const io=k=>k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2,out=k=>1-Math.pow(1-k,3),mix=(a,b,k)=>a+(b-a)*k;
+  const ready=Promise.all(['art.png','back-heart.webp'].map(s=>{const i=new Image;i.src=s;return i.decode().catch(()=>{})}));
+
+  const open=async()=>{
+    if(phase!=='sealed')return;
+    phase='opening';hint.classList.add('gone');cancelAnimationFrame(raf);
+    await Promise.race([ready,new Promise(r=>setTimeout(r,4000))]);
+    const e=ew(),eh=e*2900/4500,w=card.offsetWidth,ch=w*2296/4383,s0=.92*e/w,far=stage.clientHeight/2+eh*1.3;
+    const inY=eh/2-eh*.045-ch*s0/2,outY=-eh/2-ch*s0/2-6,x0=x,y0=y-goal;
+    const arrive=()=>{
+      document.body.className='open';phase='open';
+      x=y=vx=vy=goal=0;world.style.transform=lift.style.transform='';lift.style.willChange='';
+      paint();label();used=false;hint.textContent='Swipe to turn it over';hint.classList.remove('gone');
+      if(!calm.matches)setTimeout(()=>{if(phase==='open'&&!used&&!held){vy=-330;settle()}},900);
+    };
+    if(calm.matches){arrive();return}
+    const L=1.3;                    // the sticker's head start, in seconds
+    const A=seq(0,.35),P=seq(.2,1.65),F=seq(1.4,2.15),B=seq(.32+L,1.12+L),C=seq(.95+L,1.8+L),D=seq(1.68+L,2.5+L),E=seq(2.2+L,2.6+L),t0=performance.now();
+    card.style.transform='';shades.forEach(q=>q.style.opacity=0);
+    pose(0,0,inY,2,s0);lift.style.willChange='transform';
+    const run=now=>{
+      const t=(now-t0)/1000,k=io(A(t)),f=180*io(B(t)),c=io(C(t)),d=io(D(t));
+      x=mix(x0,0,k);y=mix(y0,0,k);world.style.transform=`rotateX(${x}deg) rotateY(${y}deg)`;
+      const q=P(t),u=F(t);           // peel, then flutter away
+      if(u<1)chrome(x,y,mix(.80,-1.05,q*q*(3-2*q)));
+      sealsh.style.opacity=1-clamp(q*1.6,0,1);
+      seal.style.transform=`translate(${-e*.16*u}px,${e*(-.42*u+1.25*u*u*u)}px) rotate(${-70*u*u}deg) scale(${1+.25*u})`;
+      seal.style.opacity=1-seq(.75,1)(u);
+      if(t>L+.3&&document.body.className)document.body.className='';
+      if(t>L+.3)shadow.style.opacity=E(t);
+      $('under').style.opacity=1-B(t);
+      const drop=e*.26*c+far*d*d;
+      // The coupon moves in front only once it is clear of the pocket
+      pose(f,drop,mix(mix(inY,outY+e*.26*.35,c),0,d),mix(2,46,out(seq(1.72+L,1.95+L)(t)))*(1-E(t)),mix(s0,1,d));
+      if(t<2.62+L)requestAnimationFrame(run);else arrive();
+    };
+    requestAnimationFrame(run);
+  };
+  const heartUp=()=>Math.round(goal/180)%2===0;
+  const faceEnv=()=>{
+    hint.textContent=heartUp()?'Swipe to turn it, tap the heart to open':'Tap or swipe to turn it over';hint.classList.remove('gone');
+    stage.setAttribute('aria-label',heartUp()?'A sealed envelope with a chrome heart. Press Enter to open it, or an arrow key to turn it over.':'The envelope says: From Barbod to JINX. Press Enter to turn it over.');
+  };
+  const turnEnv=d=>{goal+=180*d;idle=0;faceEnv()};
+  const reseal=()=>{
+    phase='sealed';document.body.className='sealed';x=vx=vy=idle=0;y=goal=180;held=null;   // starts on the side with the names
+   
+    cancelAnimationFrame(raf);seal.style.transform=seal.style.opacity=sealsh.style.opacity='';$('under').style.opacity=1;shadow.style.opacity='';
+    pose(0,0,0,2,1);paintEnv();faceEnv();
+    last=performance.now();raf=requestAnimationFrame(sway);
+  };
+
+  // ---- Coupon
+  const paint=()=>{
+    card.style.transform=`rotateX(${x}deg) rotateY(${y}deg)`;
+    const c=Math.cos(y*Math.PI/180);
+    const dark=(1-Math.abs(c))*.42+Math.abs(x)/MAX_TILT*.08;
+    shades.forEach(e=>e.style.opacity=dark);
+    shadow.style.transform=`scaleX(${.12+.88*Math.abs(c)})`;
+  };
+  const label=()=>stage.setAttribute('aria-label',`Postcard, ${Math.round(goal/180)%2?'back':'front'} side. Press Enter to flip, or use the left and right arrow keys.`);
+  const step=t=>{
+    const dt=Math.min((t-last)/1000||.016,.032);last=t;
+    vy+=((goal-y)*STIFF-vy*DAMP)*dt;y+=vy*dt;
+    vx+=(-x*STIFF-vx*DAMP)*dt;x+=vx*dt;
+    if(Math.abs(goal-y)<.05&&Math.abs(vy)<.5&&Math.abs(x)<.05&&Math.abs(vx)<.5){y=goal;x=vx=vy=raf=0;paint();return}
+    paint();raf=requestAnimationFrame(step);
+  };
+  const settle=()=>{
+    label();
+    if(calm.matches){y=goal;x=vx=vy=0;paint();return}
+    cancelAnimationFrame(raf);last=performance.now();raf=requestAnimationFrame(step);
+  };
+  const touched=()=>{used=true;hint.classList.add('gone')};
+  const flip=dir=>{touched();goal+=180*dir;settle()};
+
+  // ---- Touch, mouse and keyboard
+  stage.addEventListener('pointerdown',e=>{
+    if(held||e.button||phase==='opening'||e.target.id==='again')return;
+    if(phase==='open'){cancelAnimationFrame(raf);raf=0}
+    try{stage.setPointerCapture(e.pointerId)}catch{}
+    held={id:e.pointerId,px:e.clientX,py:e.clientY,t:e.timeStamp,t0:e.timeStamp,moved:0};
+    vy=vx=0;
+  });
+  stage.addEventListener('pointermove',e=>{
+    if(!held||e.pointerId!==held.id)return;
+    const dx=e.clientX-held.px,dy=e.clientY-held.py,dt=Math.max(e.timeStamp-held.t,1);
+    held.moved+=Math.hypot(dx,dy);
+    held.px=e.clientX;held.py=e.clientY;held.t=e.timeStamp;
+    if(phase==='open'&&held.moved>6)touched();
+    y+=dx*TURN;x=clamp(x-dy*TILT,-MAX_TILT,MAX_TILT);
+    vy=vy*.6+dx*TURN/dt*1000*.4;vx=0;
+    phase==='sealed'?paintEnv():paint();
+  });
+  const drop=e=>{
+    if(!held||e.pointerId!==held.id)return;
+    const h=held;held=null;
+    const tap=e.type==='pointerup'&&h.moved<7&&e.timeStamp-h.t0<350;
+    if(tap){phase==='open'?flip(1):heartUp()?open():turnEnv(1);return}
+    if(e.timeStamp-h.t>90)vy=0;                    // paused before letting go
+    const carry=clamp(vy*THROW/1000,-90,90);       // a flick never skips a side
+    vy=clamp(vy,-900,900);
+    goal=Math.round((y+carry)/180)*180;            // rest on whichever side it is heading for
+    if(phase==='sealed'){idle=0;faceEnv()}else settle();
+  };
+  stage.addEventListener('pointerup',drop);
+  stage.addEventListener('pointercancel',drop);
+  stage.addEventListener('keydown',e=>{
+    if(e.target!==stage||e.repeat)return;
+    const k={ArrowRight:1,ArrowLeft:-1,Enter:1,' ':1}[e.key];
+    if(!k||phase==='opening')return;
+    e.preventDefault();
+    if(phase==='open')flip(k);else if(e.key.startsWith('Arrow')||!heartUp())turnEnv(k);else open();
+  });
+  $('again').addEventListener('click',()=>{reseal();stage.focus({preventScroll:true})});
+  reseal();
+}
+</script>
+</body>
+</html>
