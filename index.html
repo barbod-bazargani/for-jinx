@@ -29,8 +29,6 @@ body{color-scheme:light;background:var(--ground);color:#fff;font:500 16px/1.4 sy
 .back{transform:rotateY(180deg) translateZ(1.5px)}
 .shade{opacity:0}
 #shadow{position:absolute;left:50%;top:calc(50% + var(--w)*.262 + 14px);width:calc(var(--w)*.86);height:16px;margin-left:calc(var(--w)*-.43);border-radius:50%;background:radial-gradient(closest-side,#7a0610cc,#7a061000)}
-#hint{position:absolute;inset:auto 0 max(14px,env(safe-area-inset-bottom));margin:0;text-align:center;pointer-events:none;transition:opacity .5s}
-#hint.gone{opacity:0}
 /* ---- Envelope ---- */
 body{transition:background-color .9s}
 body.sealed{background:var(--e-ground)}
@@ -141,7 +139,6 @@ body.open #again{opacity:.85;visibility:visible}
     </div>
   </div>
   </div>
-  <p id="hint">Tap or swipe to turn it over</p>
   <button id="again" type="button">Seal it again</button>
 </main>
 
@@ -165,7 +162,7 @@ body.open #again{opacity:.85;visibility:visible}
   const STIFF=95,DAMP=13;  // settling spring
   const SWAY=9;        // how far the sealed envelope sways by itself, in degrees
 
-  const $=i=>document.getElementById(i),stage=$('stage'),card=$('card'),shadow=$('shadow'),hint=$('hint'),
+  const $=i=>document.getElementById(i),stage=$('stage'),card=$('card'),shadow=$('shadow'),
     world=$('world'),lift=$('lift'),flap=$('flap'),seal=$('seal'),sealbox=$('sealbox'),sealsh=$('sealsh'),eshadow=$('eshadow'),
     parts=[$('ebackp'),$('epocket'),$('eaddr')],shades=[...document.querySelectorAll('.shade')],
     calm=matchMedia('(prefers-reduced-motion:reduce)'),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -318,14 +315,14 @@ void main(){
 
   const open=async()=>{
     if(phase!=='sealed')return;
-    phase='opening';hint.classList.add('gone');cancelAnimationFrame(raf);
+    phase='opening';cancelAnimationFrame(raf);
     await Promise.race([ready,new Promise(r=>setTimeout(r,4000))]);
     const e=ew(),eh=e*2900/4500,w=card.offsetWidth,ch=w*2296/4383,s0=.92*e/w,far=stage.clientHeight/2+eh*1.3;
     const inY=eh/2-eh*.045-ch*s0/2,outY=-eh/2-ch*s0/2-6,x0=x,y0=y-goal;
     const arrive=()=>{
       document.body.className='open';phase='open';
       x=y=vx=vy=goal=0;world.style.transform=lift.style.transform='';lift.style.willChange='';
-      paint();label();used=false;hint.textContent='Swipe to turn it over';hint.classList.remove('gone');
+      paint();label();used=false;
       if(!calm.matches)setTimeout(()=>{if(phase==='open'&&!used&&!held){vy=-330;settle()}},900);
     };
     if(calm.matches){arrive();return}
@@ -353,7 +350,7 @@ void main(){
   };
   const heartUp=()=>Math.round(goal/180)%2===0;
   const faceEnv=()=>{
-    hint.textContent=heartUp()?'Swipe to turn it, tap the heart to open':'Tap or swipe to turn it over';hint.classList.remove('gone');
+    
     stage.setAttribute('aria-label',heartUp()?'A sealed envelope with a chrome heart. Press Enter to open it, or an arrow key to turn it over.':'The envelope says: From Barbod to JINX. Press Enter to turn it over.');
   };
   const turnEnv=d=>{goal+=180*d;idle=0;faceEnv()};
@@ -386,7 +383,7 @@ void main(){
     if(calm.matches){y=goal;x=vx=vy=0;paint();return}
     cancelAnimationFrame(raf);last=performance.now();raf=requestAnimationFrame(step);
   };
-  const touched=()=>{used=true;hint.classList.add('gone')};
+  const touched=()=>{used=true;};
   const flip=dir=>{touched();goal+=180*dir;settle()};
 
   // ---- Touch, mouse and keyboard
